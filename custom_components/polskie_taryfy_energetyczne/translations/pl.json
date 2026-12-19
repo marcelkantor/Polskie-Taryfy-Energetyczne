@@ -16,11 +16,11 @@
       },
       "custom_rates": {
         "title": "Własne ceny brutto",
-        "description": "Podaj ceny brutto w PLN/kWh.",
+        "description": "Podaj ceny brutto w PLN/kWh. Dla G13: wysoka = szczyt popołudniowy, średnia = szczyt przedpołudniowy, niska = pozostałe godziny.",
         "data": {
-          "high_rate": "Cena brutto strefy wysokiej lub jednostrefowej",
-          "medium_rate": "Cena brutto strefy średniej",
-          "low_rate": "Cena brutto strefy niskiej",
+          "high_rate": "Cena brutto strefy wysokiej lub jednostrefowej (G13: szczyt popołudniowy)",
+          "medium_rate": "Cena brutto strefy średniej (G13: szczyt przedpołudniowy)",
+          "low_rate": "Cena brutto strefy niskiej lub pozostałych godzin (G13)",
           "g14_s1_rate": "G14dynamic S1 - zalecane użytkowanie",
           "g14_s2_rate": "G14dynamic S2 - normalne użytkowanie",
           "g14_s3_rate": "G14dynamic S3 - zalecane oszczędzanie",
@@ -48,11 +48,11 @@
       },
       "custom_rates": {
         "title": "Własne ceny brutto",
-        "description": "Podaj ceny brutto w PLN/kWh.",
+        "description": "Podaj ceny brutto w PLN/kWh. Dla G13: wysoka = szczyt popołudniowy, średnia = szczyt przedpołudniowy, niska = pozostałe godziny.",
         "data": {
-          "high_rate": "Cena brutto strefy wysokiej lub jednostrefowej",
-          "medium_rate": "Cena brutto strefy średniej",
-          "low_rate": "Cena brutto strefy niskiej",
+          "high_rate": "Cena brutto strefy wysokiej lub jednostrefowej (G13: szczyt popołudniowy)",
+          "medium_rate": "Cena brutto strefy średniej (G13: szczyt przedpołudniowy)",
+          "low_rate": "Cena brutto strefy niskiej lub pozostałych godzin (G13)",
           "g14_s1_rate": "G14dynamic S1 - zalecane użytkowanie",
           "g14_s2_rate": "G14dynamic S2 - normalne użytkowanie",
           "g14_s3_rate": "G14dynamic S3 - zalecane oszczędzanie",

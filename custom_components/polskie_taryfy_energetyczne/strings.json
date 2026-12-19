@@ -1,62 +1,62 @@
 {
-  "title": "Polskie Taryfy Energetyczne",
+  "title": "Polish Energy Tariffs",
   "config": {
     "step": {
       "user": {
-        "title": "Konfiguracja cen brutto",
-        "description": "Wybierz zrodlo cen brutto, taryfe i opcjonalny sensor zuzycia.",
+        "title": "Gross price configuration",
+        "description": "Choose the gross price source, tariff and optional consumption sensor.",
         "data": {
-          "name": "Nazwa",
-          "price_source": "Zrodlo cen",
-          "preset_operator": "Operator dla presetow G11/G13/G14dynamic",
-          "tariff": "Taryfa",
-          "energy_entity": "Sensor zuzycia energii lub mocy",
-          "active_energy_price_entity": "Sensor ceny energii czynnej/RCE"
+          "name": "Name",
+          "price_source": "Price source",
+          "preset_operator": "Operator for G11/G13/G14dynamic presets",
+          "tariff": "Tariff",
+          "energy_entity": "Energy or power sensor",
+          "active_energy_price_entity": "Active energy/RCE price sensor"
         }
       },
       "custom_rates": {
-        "title": "Wlasne ceny brutto",
-        "description": "Podaj ceny brutto w PLN/kWh.",
+        "title": "Custom gross prices",
+        "description": "Enter gross prices in PLN/kWh. For G13: high = afternoon peak, medium = morning peak, low = remaining hours.",
         "data": {
-          "high_rate": "Cena brutto strefy wysokiej lub jednostrefowej",
-          "medium_rate": "Cena brutto strefy sredniej",
-          "low_rate": "Cena brutto strefy niskiej",
-          "g14_s1_rate": "G14dynamic S1 - zalecane uzytkowanie",
-          "g14_s2_rate": "G14dynamic S2 - normalne uzytkowanie",
-          "g14_s3_rate": "G14dynamic S3 - zalecane oszczedzanie",
-          "g14_s4_rate": "G14dynamic S4 - wymagane ograniczenie"
+          "high_rate": "Gross high or single-zone price (G13: afternoon peak)",
+          "medium_rate": "Gross medium-zone price (G13: morning peak)",
+          "low_rate": "Gross low-zone price (G13: remaining hours)",
+          "g14_s1_rate": "G14dynamic S1 - recommended use",
+          "g14_s2_rate": "G14dynamic S2 - normal use",
+          "g14_s3_rate": "G14dynamic S3 - recommended saving",
+          "g14_s4_rate": "G14dynamic S4 - required curtailment"
         }
       }
     },
     "abort": {
-      "already_configured": "Ta taryfa dla wybranego operatora jest juz skonfigurowana."
+      "already_configured": "This tariff is already configured for the selected operator."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Zmiana zrodla cen i taryfy",
-        "description": "Zaktualizuj zrodlo cen brutto, taryfe albo sensor zuzycia.",
+        "title": "Change price source and tariff",
+        "description": "Update the gross price source, tariff or energy sensor.",
         "data": {
-          "name": "Nazwa",
-          "price_source": "Zrodlo cen",
-          "preset_operator": "Operator dla presetow G11/G13/G14dynamic",
-          "tariff": "Taryfa",
-          "energy_entity": "Sensor zuzycia energii lub mocy",
-          "active_energy_price_entity": "Sensor ceny energii czynnej/RCE"
+          "name": "Name",
+          "price_source": "Price source",
+          "preset_operator": "Operator for G11/G13/G14dynamic presets",
+          "tariff": "Tariff",
+          "energy_entity": "Energy or power sensor",
+          "active_energy_price_entity": "Active energy/RCE price sensor"
         }
       },
       "custom_rates": {
-        "title": "Wlasne ceny brutto",
-        "description": "Podaj ceny brutto w PLN/kWh.",
+        "title": "Custom gross prices",
+        "description": "Enter gross prices in PLN/kWh. For G13: high = afternoon peak, medium = morning peak, low = remaining hours.",
         "data": {
-          "high_rate": "Cena brutto strefy wysokiej lub jednostrefowej",
-          "medium_rate": "Cena brutto strefy sredniej",
-          "low_rate": "Cena brutto strefy niskiej",
-          "g14_s1_rate": "G14dynamic S1 - zalecane uzytkowanie",
-          "g14_s2_rate": "G14dynamic S2 - normalne uzytkowanie",
-          "g14_s3_rate": "G14dynamic S3 - zalecane oszczedzanie",
-          "g14_s4_rate": "G14dynamic S4 - wymagane ograniczenie"
+          "high_rate": "Gross high or single-zone price (G13: afternoon peak)",
+          "medium_rate": "Gross medium-zone price (G13: morning peak)",
+          "low_rate": "Gross low-zone price (G13: remaining hours)",
+          "g14_s1_rate": "G14dynamic S1 - recommended use",
+          "g14_s2_rate": "G14dynamic S2 - normal use",
+          "g14_s3_rate": "G14dynamic S3 - recommended saving",
+          "g14_s4_rate": "G14dynamic S4 - required curtailment"
         }
       }
     }
@@ -64,39 +64,39 @@
   "entity": {
     "sensor": {
       "current_energy_price": {
-        "name": "Cena lub stawka brutto teraz"
+        "name": "Current gross energy price"
       },
       "current_purchase_price": {
-        "name": "Cena zakupu brutto teraz"
+        "name": "Current gross purchase price"
       },
       "current_hour_cost": {
-        "name": "Szacowany koszt brutto"
+        "name": "Estimated gross cost"
       },
       "forecast_min_price": {
-        "name": "Minimalna cena brutto w harmonogramie"
+        "name": "Schedule minimum gross price"
       },
       "forecast_max_price": {
-        "name": "Maksymalna cena brutto w harmonogramie"
+        "name": "Schedule maximum gross price"
       },
       "current_price_zone": {
-        "name": "Aktualna strefa cenowa"
+        "name": "Current price zone"
       },
       "next_price_zone_change": {
-        "name": "Nastepna zmiana strefy cenowej"
+        "name": "Next price zone change"
       },
       "minutes_to_price_zone_change": {
-        "name": "Czas do zmiany strefy cenowej"
+        "name": "Time to price zone change"
       },
       "forecast_average_price": {
-        "name": "Srednia cena brutto w harmonogramie"
+        "name": "Schedule average gross price"
       }
     },
     "binary_sensor": {
       "low_price_zone": {
-        "name": "Niska strefa cenowa"
+        "name": "Low price zone"
       },
       "price_below_forecast_average": {
-        "name": "Cena ponizej sredniej prognozy"
+        "name": "Price below forecast average"
       }
     }
   }

@@ -1,6 +1,8 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "year": 2026,
+  "valid_from": "2026-01-01",
+  "valid_to": "2026-12-31",
   "source": "cena-pradu.pl",
   "source_urls": {
     "g11": "http://cena-pradu.pl/tabela.html",

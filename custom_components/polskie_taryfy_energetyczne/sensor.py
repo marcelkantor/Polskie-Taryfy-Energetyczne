@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -17,21 +18,25 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .api import PTETariffData
 from .const import (
-    ATTR_FETCHED_AT,
-    ATTR_FORECAST,
     ATTR_ACTIVE_ENERGY_PRICE,
     ATTR_ACTIVE_ENERGY_PRICE_ENTITY,
     ATTR_DISTRIBUTION_PRICE,
+    ATTR_FETCHED_AT,
+    ATTR_FORECAST,
     ATTR_OPERATOR,
-    ATTR_PRICE_ZONE,
+    ATTR_PRESET_VALID,
+    ATTR_PRESET_VALID_FROM,
+    ATTR_PRESET_VALID_TO,
+    ATTR_PRESET_YEAR,
     ATTR_PRICE_SOURCE,
     ATTR_PRICE_TYPE,
-    ATTR_PRESET_YEAR,
+    ATTR_PRICE_ZONE,
     ATTR_PURCHASE_PRICE_AVAILABLE,
     ATTR_SOURCE,
     ATTR_SOURCE_URL,
@@ -69,6 +74,17 @@ def _base_attrs(data: PTETariffData) -> dict[str, Any]:
         ATTR_PRICE_SOURCE: data.price_source,
         ATTR_PRICE_TYPE: data.price_type,
         ATTR_PRESET_YEAR: data.preset_year,
+        ATTR_PRESET_VALID_FROM: (
+            data.preset_valid_from.isoformat()
+            if data.preset_valid_from is not None
+            else None
+        ),
+        ATTR_PRESET_VALID_TO: (
+            data.preset_valid_to.isoformat()
+            if data.preset_valid_to is not None
+            else None
+        ),
+        ATTR_PRESET_VALID: data.preset_valid,
         ATTR_SOURCE: data.source,
         ATTR_SOURCE_URL: data.source_url,
         ATTR_FETCHED_AT: data.fetched_at.isoformat(),
@@ -354,6 +370,24 @@ class PTESensor(CoordinatorEntity[PTEDataUpdateCoordinator], SensorEntity):
             "manufacturer": CREATOR,
             "model": config.get(CONF_TARIFF),
         }
+
+    async def async_added_to_hass(self) -> None:
+        """Start the countdown refresher when the entity is added."""
+        await super().async_added_to_hass()
+        if self.entity_description.key != "minutes_to_price_zone_change":
+            return
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass,
+                self._async_refresh_countdown,
+                timedelta(seconds=30),
+            )
+        )
+
+    @callback
+    def _async_refresh_countdown(self, _now: datetime) -> None:
+        """Refresh the countdown state between coordinator updates."""
+        self.async_write_ha_state()
 
     @property
     def native_value(self) -> Any:

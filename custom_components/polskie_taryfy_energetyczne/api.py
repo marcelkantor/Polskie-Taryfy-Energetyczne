@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
@@ -14,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
+from . import tariff_presets, tariff_schedule
 from .const import (
     CONF_ACTIVE_ENERGY_PRICE_ENTITY,
     CONF_G14_S1_RATE,
@@ -35,12 +34,10 @@ from .const import (
     PRICE_ZONE_HIGH,
     PRICE_ZONE_LOW,
     PRICE_ZONE_MEDIUM,
-    PRICE_ZONE_SINGLE,
-    TARIFF_G13,
-    TARIFF_G14DYNAMIC,
     TARIFF_G11,
-    TARIFF_G12W,
+    TARIFF_G14DYNAMIC,
 )
+from .tariff_presets import PresetBundle
 
 PSE_PDGSZ_URL = "https://api.raporty.pse.pl/api/pdgsz"
 G14_STATUS_TO_ZONE = {
@@ -86,6 +83,9 @@ class PTETariffData:
     next_price_zone_change: datetime | None
     forecast: list[PTEForecastPoint]
     fetched_at: datetime
+    preset_valid_from: date | None = None
+    preset_valid_to: date | None = None
+    preset_valid: bool | None = None
 
 
 class PTEApiClient:
@@ -100,7 +100,7 @@ class PTEApiClient:
         """Initialize the API client."""
         self._hass = hass
         self._config = config
-        self._presets: dict[str, Any] | None = None
+        self._presets: tuple[PresetBundle, ...] | None = None
 
     async def async_get_prices(self) -> PTETariffData:
         """Fetch current tariff data and forecast."""
@@ -115,23 +115,30 @@ class PTEApiClient:
         presets = await self._async_load_presets()
         return self._build_preset_data(presets)
 
-    async def _async_load_presets(self) -> dict[str, Any]:
+    async def _async_load_presets(self) -> tuple[PresetBundle, ...]:
         """Load bundled presets outside the event loop."""
         if self._presets is None:
             self._presets = await self._hass.async_add_executor_job(_load_presets)
         return self._presets
 
-    def _build_preset_data(self, presets: dict[str, Any]) -> PTETariffData:
+    def _build_preset_data(self, presets: tuple[PresetBundle, ...]) -> PTETariffData:
         """Build tariff data from bundled gross price presets."""
         tariff = self._config.get(CONF_TARIFF, TARIFF_G11)
         preset_operator = self._config.get(CONF_PRESET_OPERATOR, "average")
-        tariff_data = presets["tariffs"][tariff]
+        resolved = tariff_presets.resolve_preset(presets, tariff, dt_util.now().date())
+        if resolved is None:
+            raise ValueError(f"No bundled preset for tariff {tariff!r}")
+        bundle = resolved.bundle
+        tariff_data = resolved.tariff_data
         operator = preset_operator if tariff_data["operator_required"] else "average"
         if operator not in tariff_data["prices"]:
             operator = next(iter(tariff_data["prices"]))
         prices = tariff_data["prices"][operator]
 
-        price_type = tariff_data.get("price_type", presets["price_type"])
+        price_type = tariff_data.get(
+            "price_type",
+            bundle.data.get("price_type", "gross_kwh"),
+        )
         high_rate = Decimal(str(prices.get(PRICE_ZONE_HIGH, prices.get("single", 0))))
         medium_rate = Decimal(str(prices.get(PRICE_ZONE_MEDIUM, high_rate)))
         low_rate = Decimal(str(prices.get(PRICE_ZONE_LOW, high_rate)))
@@ -141,22 +148,29 @@ class PTEApiClient:
             low_rate=low_rate,
             price_source=PRICE_SOURCE_PRESET,
             price_type=price_type,
-            preset_year=int(presets["year"]),
-            source=tariff_data.get("source", presets["source"]),
+            preset_year=bundle.year,
+            source=tariff_data.get("source", bundle.data.get("source")),
             source_url=tariff_data.get(
                 "source_url",
-                presets["source_urls"][tariff.lower()],
+                bundle.data.get("source_urls", {}).get(tariff.lower()),
             ),
             operator=operator,
+            preset_valid_from=bundle.valid_from,
+            preset_valid_to=bundle.valid_to,
+            preset_valid=resolved.valid,
         )
 
     async def _async_build_g14dynamic_data(
         self,
-        presets: dict[str, Any],
+        presets: tuple[PresetBundle, ...],
     ) -> PTETariffData:
         """Build G14dynamic data from bundled rates and PSE schedule."""
         tariff = self._config.get(CONF_TARIFF, TARIFF_G14DYNAMIC)
-        tariff_data = presets["tariffs"][tariff]
+        resolved = tariff_presets.resolve_preset(presets, tariff, dt_util.now().date())
+        if resolved is None:
+            raise ValueError(f"No bundled preset for tariff {tariff!r}")
+        bundle = resolved.bundle
+        tariff_data = resolved.tariff_data
         preset_operator = self._config.get(CONF_PRESET_OPERATOR, "tauron")
         operator = (
             preset_operator
@@ -172,23 +186,30 @@ class PTEApiClient:
                 PRICE_ZONE_G14_S4: Decimal(str(prices[PRICE_ZONE_G14_S4])),
             },
             price_source=PRICE_SOURCE_PRESET,
-            price_type=tariff_data.get("price_type", presets["price_type"]),
-            preset_year=int(presets["year"]),
-            source=tariff_data.get("source", presets["source"]),
+            price_type=tariff_data.get(
+                "price_type",
+                bundle.data.get("price_type", "gross_kwh"),
+            ),
+            preset_year=bundle.year,
+            source=tariff_data.get("source", bundle.data.get("source")),
             source_url=tariff_data.get(
                 "source_url",
-                presets["source_urls"][tariff.lower()],
+                bundle.data.get("source_urls", {}).get(tariff.lower()),
             ),
             operator=operator,
+            preset_valid_from=bundle.valid_from,
+            preset_valid_to=bundle.valid_to,
+            preset_valid=resolved.valid,
         )
 
     async def _async_build_custom_g14dynamic_data(
         self,
-        presets: dict[str, Any],
+        presets: tuple[PresetBundle, ...],
     ) -> PTETariffData:
         """Build G14dynamic data from user-provided rates and PSE schedule."""
         tariff = self._config.get(CONF_TARIFF, TARIFF_G14DYNAMIC)
-        tariff_data = presets["tariffs"][tariff]
+        resolved = tariff_presets.resolve_preset(presets, tariff, dt_util.now().date())
+        tariff_data = resolved.tariff_data if resolved is not None else {}
         return await self._async_build_g14dynamic_tariff_data(
             prices={
                 PRICE_ZONE_G14_S1: Decimal(
@@ -221,6 +242,9 @@ class PTEApiClient:
         source: str | None,
         source_url: str | None,
         operator: str,
+        preset_valid_from: date | None = None,
+        preset_valid_to: date | None = None,
+        preset_valid: bool | None = None,
     ) -> PTETariffData:
         """Build G14dynamic tariff data from rates and PSE schedule."""
         schedule = await self._async_fetch_g14dynamic_schedule()
@@ -268,6 +292,9 @@ class PTEApiClient:
             ),
             forecast=forecast,
             fetched_at=now,
+            preset_valid_from=preset_valid_from,
+            preset_valid_to=preset_valid_to,
+            preset_valid=preset_valid,
         )
 
     async def _async_fetch_g14dynamic_schedule(self) -> list[dict[str, Any]]:
@@ -339,6 +366,9 @@ class PTEApiClient:
         source: str | None,
         source_url: str | None,
         operator: str,
+        preset_valid_from: date | None = None,
+        preset_valid_to: date | None = None,
+        preset_valid: bool | None = None,
     ) -> PTETariffData:
         """Build common tariff data from gross rates."""
         now = dt_util.utcnow()
@@ -393,6 +423,9 @@ class PTEApiClient:
             ),
             forecast=forecast,
             fetched_at=now,
+            preset_valid_from=preset_valid_from,
+            preset_valid_to=preset_valid_to,
+            preset_valid=preset_valid,
         )
 
     def _current_active_energy_price(self) -> Decimal | None:
@@ -419,46 +452,21 @@ class PTEApiClient:
         low_rate: Decimal,
     ) -> Decimal:
         """Return the active energy rate for a tariff and timestamp."""
-        price_zone = PTEApiClient._select_price_zone_for_time(tariff, moment)
-        if price_zone == PRICE_ZONE_LOW:
-            return low_rate
-        if price_zone == PRICE_ZONE_MEDIUM:
-            return medium_rate
-        return high_rate
+        return tariff_schedule.select_rate_for_time(
+            tariff,
+            dt_util.as_local(moment),
+            high_rate,
+            medium_rate,
+            low_rate,
+        )
 
     @staticmethod
     def _select_price_zone_for_time(tariff: str, moment: datetime) -> str:
         """Return the active price zone for a tariff and timestamp."""
-        local = dt_util.as_local(moment)
-        hour = local.hour
-
-        if tariff == TARIFF_G11:
-            return PRICE_ZONE_SINGLE
-
-        if tariff == TARIFF_G13:
-            if _is_non_working_day(local.date()):
-                return PRICE_ZONE_LOW
-
-            is_summer = 4 <= local.month <= 9
-            if 7 <= hour < 13:
-                return PRICE_ZONE_MEDIUM
-            if is_summer and 19 <= hour < 22:
-                return PRICE_ZONE_HIGH
-            if not is_summer and 16 <= hour < 21:
-                return PRICE_ZONE_HIGH
-            return PRICE_ZONE_LOW
-
-        is_low_late_window = hour < 6 or hour >= 22
-        is_low_afternoon_window = 13 <= hour < 15
-        is_non_working_day = _is_non_working_day(local.date())
-
-        if tariff == TARIFF_G12W and is_non_working_day:
-            return PRICE_ZONE_LOW
-
-        if is_low_late_window or is_low_afternoon_window:
-            return PRICE_ZONE_LOW
-
-        return PRICE_ZONE_HIGH
+        return tariff_schedule.select_price_zone_for_time(
+            tariff,
+            dt_util.as_local(moment),
+        )
 
     @staticmethod
     def _find_next_price_zone_change(
@@ -466,26 +474,20 @@ class PTEApiClient:
         moment: datetime,
         current_price_zone: str,
     ) -> datetime | None:
-        """Find the next price zone change within the next 48 hours."""
-        if current_price_zone == PRICE_ZONE_SINGLE:
+        """Find the next price zone change for a tariff."""
+        next_change = tariff_schedule.find_next_price_zone_change(
+            tariff,
+            dt_util.as_local(moment),
+            current_price_zone,
+        )
+        if next_change is None:
             return None
-
-        start = moment.replace(second=0, microsecond=0)
-        for offset in range(1, 48 * 60 + 1):
-            candidate = start + timedelta(minutes=offset)
-            if (
-                PTEApiClient._select_price_zone_for_time(tariff, candidate)
-                != current_price_zone
-            ):
-                return candidate
-
-        return None
+        return dt_util.as_utc(next_change)
 
 
-def _load_presets() -> dict[str, Any]:
+def _load_presets() -> tuple[PresetBundle, ...]:
     """Load bundled gross price presets."""
-    path = Path(__file__).with_name("data") / "presets_2026.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    return tariff_presets.load_preset_bundles()
 
 
 def _find_next_forecast_zone_change(
@@ -504,40 +506,9 @@ def _find_next_forecast_zone_change(
 
 def _is_non_working_day(day: date) -> bool:
     """Return true for weekends and Polish statutory public holidays."""
-    if day.weekday() >= 5:
-        return True
-
-    easter = _easter_sunday(day.year)
-    return day in {
-        date(day.year, 1, 1),
-        date(day.year, 1, 6),
-        easter + timedelta(days=1),
-        date(day.year, 5, 1),
-        date(day.year, 5, 3),
-        easter + timedelta(days=60),
-        date(day.year, 8, 15),
-        date(day.year, 11, 1),
-        date(day.year, 11, 11),
-        date(day.year, 12, 24),
-        date(day.year, 12, 25),
-        date(day.year, 12, 26),
-    }
+    return tariff_schedule.is_non_working_day(day)
 
 
 def _easter_sunday(year: int) -> date:
     """Calculate Easter Sunday date for Gregorian calendar."""
-    a = year % 19
-    b = year // 100
-    c = year % 100
-    d = b // 4
-    e = b % 4
-    f = (b + 8) // 25
-    g = (b - f + 1) // 3
-    h = (19 * a + b - d - g + 15) % 30
-    i = c // 4
-    k = c % 4
-    leaping = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 22 * leaping) // 451
-    month = (h + leaping - 7 * m + 114) // 31
-    day = ((h + leaping - 7 * m + 114) % 31) + 1
-    return date(year, month, day)
+    return tariff_schedule.easter_sunday(year)

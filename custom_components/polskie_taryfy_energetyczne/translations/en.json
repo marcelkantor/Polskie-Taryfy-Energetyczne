@@ -8,17 +8,23 @@
         "data": {
           "name": "Name",
           "price_source": "Price source",
-          "preset_operator": "Operator for G11 presets",
+          "preset_operator": "Operator for G11/G13/G14dynamic presets",
           "tariff": "Tariff",
-          "energy_entity": "Energy or power sensor"
+          "energy_entity": "Energy or power sensor",
+          "active_energy_price_entity": "Active energy/RCE price sensor"
         }
       },
       "custom_rates": {
         "title": "Custom gross prices",
-        "description": "Enter gross prices in PLN/kWh.",
+        "description": "Enter gross prices in PLN/kWh. For G13: high = afternoon peak, medium = morning peak, low = remaining hours.",
         "data": {
-          "high_rate": "Gross high or single-zone price",
-          "low_rate": "Gross low-zone price"
+          "high_rate": "Gross high or single-zone price (G13: afternoon peak)",
+          "medium_rate": "Gross medium-zone price (G13: morning peak)",
+          "low_rate": "Gross low-zone price (G13: remaining hours)",
+          "g14_s1_rate": "G14dynamic S1 - recommended use",
+          "g14_s2_rate": "G14dynamic S2 - normal use",
+          "g14_s3_rate": "G14dynamic S3 - recommended saving",
+          "g14_s4_rate": "G14dynamic S4 - required curtailment"
         }
       }
     },
@@ -34,17 +40,23 @@
         "data": {
           "name": "Name",
           "price_source": "Price source",
-          "preset_operator": "Operator for G11 presets",
+          "preset_operator": "Operator for G11/G13/G14dynamic presets",
           "tariff": "Tariff",
-          "energy_entity": "Energy or power sensor"
+          "energy_entity": "Energy or power sensor",
+          "active_energy_price_entity": "Active energy/RCE price sensor"
         }
       },
       "custom_rates": {
         "title": "Custom gross prices",
-        "description": "Enter gross prices in PLN/kWh.",
+        "description": "Enter gross prices in PLN/kWh. For G13: high = afternoon peak, medium = morning peak, low = remaining hours.",
         "data": {
-          "high_rate": "Gross high or single-zone price",
-          "low_rate": "Gross low-zone price"
+          "high_rate": "Gross high or single-zone price (G13: afternoon peak)",
+          "medium_rate": "Gross medium-zone price (G13: morning peak)",
+          "low_rate": "Gross low-zone price (G13: remaining hours)",
+          "g14_s1_rate": "G14dynamic S1 - recommended use",
+          "g14_s2_rate": "G14dynamic S2 - normal use",
+          "g14_s3_rate": "G14dynamic S3 - recommended saving",
+          "g14_s4_rate": "G14dynamic S4 - required curtailment"
         }
       }
     }
@@ -53,6 +65,9 @@
     "sensor": {
       "current_energy_price": {
         "name": "Current gross energy price"
+      },
+      "current_purchase_price": {
+        "name": "Current gross purchase price"
       },
       "current_hour_cost": {
         "name": "Estimated gross cost"

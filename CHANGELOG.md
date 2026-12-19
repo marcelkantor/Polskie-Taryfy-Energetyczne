@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Dodano presety na 2027 r. dla taryfy `G13` TAURON (energia i dystrybucja wg decyzji URE z 17.12.2026).
+- Dodano okresy ważności presetów (`valid_from` / `valid_to`) i wybór zestawu na podstawie bieżącej daty; stare pliki presetów bez tych pól nadal są obsługiwane. Encje otrzymały atrybuty `preset_valid_from`, `preset_valid_to` i `preset_valid`.
+- Naprawiono wyznaczanie następnej zmiany strefy, gdy jest dalej niż 48 godzin (np. G13 w weekend lub w długie święta).
+- Sensor `minutes_to_price_zone_change` odświeża się teraz co 30 sekund, a nie tylko przy odświeżeniu koordynatora.
+- Wydzielono czyste funkcje harmonogramu i presetów do modułów `tariff_schedule` i `tariff_presets`; dodano testy jednostkowe i uruchamianie ich w CI.
+- Uzupełniono README oraz tłumaczenia polskie i angielskie (m.in. opisy stref G13, brakujące klucze pól własnych cen i encji).
+
 ## 0.3.9
 
 - Użyto bezpiecznego wątkowo tworzenia zadania przy zaplanowanym odświeżaniu taryfy.

@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "year": 2027,
+  "valid_from": "2027-01-01",
+  "valid_to": "2027-12-31",
+  "source": "TAURON/URE",
+  "source_urls": {
+    "g13": "https://bip.ure.gov.pl/download/3/21400/TauronSprzedaz.pdf"
+  },
+  "price_type": "gross_kwh",
+  "currency": "PLN",
+  "unit": "kWh",
+  "updated": "2026-12-18",
+  "tariffs": {
+    "G13": {
+      "operator_required": true,
+      "source": "TAURON/URE 2027",
+      "source_url": "https://bip.ure.gov.pl/download/3/21400/TauronSprzedaz.pdf",
+      "calculation_source_url": "https://bip.ure.gov.pl/download/3/21397/TauronDystrybucja.pdf",
+      "prices": {
+        "tauron": {
+          "high": 1.48,
+          "medium": 0.89,
+          "low": 0.63
+        }
+      }
+    }
+  }
+}

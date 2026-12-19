@@ -21,10 +21,13 @@ from .api import PTETariffData
 from .const import (
     ATTR_FETCHED_AT,
     ATTR_OPERATOR,
-    ATTR_PRICE_ZONE,
+    ATTR_PRESET_VALID,
+    ATTR_PRESET_VALID_FROM,
+    ATTR_PRESET_VALID_TO,
+    ATTR_PRESET_YEAR,
     ATTR_PRICE_SOURCE,
     ATTR_PRICE_TYPE,
-    ATTR_PRESET_YEAR,
+    ATTR_PRICE_ZONE,
     ATTR_SOURCE,
     ATTR_SOURCE_URL,
     ATTR_TARIFF,
@@ -55,6 +58,17 @@ def _base_attrs(data: PTETariffData) -> dict[str, Any]:
         ATTR_PRICE_SOURCE: data.price_source,
         ATTR_PRICE_TYPE: data.price_type,
         ATTR_PRESET_YEAR: data.preset_year,
+        ATTR_PRESET_VALID_FROM: (
+            data.preset_valid_from.isoformat()
+            if data.preset_valid_from is not None
+            else None
+        ),
+        ATTR_PRESET_VALID_TO: (
+            data.preset_valid_to.isoformat()
+            if data.preset_valid_to is not None
+            else None
+        ),
+        ATTR_PRESET_VALID: data.preset_valid,
         ATTR_SOURCE: data.source,
         ATTR_SOURCE_URL: data.source_url,
         ATTR_FETCHED_AT: data.fetched_at.isoformat(),
