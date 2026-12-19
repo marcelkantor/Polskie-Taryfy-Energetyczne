@@ -19,13 +19,18 @@ Integracja Home Assistant do prostego monitorowania polskich taryf energetycznyc
 
 ## Ceny i presety
 
-- Ceny są wyrażone w **PLN/kWh brutto**. Presety obejmują zmienne składniki rachunku: energię, zmienną dystrybucję, opłaty jakościową/OZE/kogeneracyjną, akcyzę i VAT. **Nie obejmują** opłat stałych: składnika stałego sieci, abonamentów, opłaty mocowej ani opłaty przejściowej.
+- Ceny są wyrażone w **PLN/kWh brutto**. Presety G11/G12/G12w/G13 obejmują zmienne składniki rachunku: energię, zmienną dystrybucję, opłaty jakościową/OZE/kogeneracyjną, akcyzę i VAT. Preset G14dynamic obejmuje wyłącznie zmienną stawkę dystrybucji. **Nie obejmują** opłat stałych: składnika stałego sieci, abonamentów, opłaty mocowej ani opłaty przejściowej.
 - Presety są zapisane lokalnie w katalogu `custom_components/polskie_taryfy_energetyczne/data/` w plikach `presets_RRRR.json`. Integracja nie pobiera cen z sieci przy starcie (poza harmonogramem PSE dla G14dynamic).
 - Każdy plik presetów ma okres ważności `valid_from` / `valid_to`. Dla bieżącej daty wybierany jest preset z aktywnym okresem; jeśli dla danej taryfy nie ma jeszcze presetu na nowy rok, używany jest ostatni dostępny zestaw, a atrybuty encji pokazują, że dane są nieaktualne.
-- **Dane na 2026 r.**: wszystkie dotychczasowe taryfy.
-- **Dane na 2027 r.**: G13 TAURON (na podstawie decyzji URE z 17.12.2026, zweryfikowane 18.12.2026). Pozostałe taryfy pozostają na ostatnim dostępnym zestawie 2026 do czasu dodania ich danych na 2027 r.; na encjach będzie wtedy `preset_valid: false`.
-- Ceny presetów są zaokrąglone do dwóch miejsc po przecinku. Wartości G13 na 2026 r.: `high = 1.50`, `medium = 0.90`, `low = 0.63`; na 2027 r.: `high = 1.48`, `medium = 0.89`, `low = 0.63` (z zaokrąglenia zmiennych składników brutto; może się różnić o maks. 0,005 zł/kWh od wartości niezaokrąglonej).
-- **G13 dotyczy sprzedawcy TAURON Sprzedaż sp. z o.o. (Kraków)**. TAURON Sprzedaż GZE sp. z o.o. (Gliwice) ma na 2026 r. odrębną taryfę sprzedawcy z innymi cenami energii G13 — wtedy należy użyć własnych cen brutto.
+- **Dane na 2026 r.**: wszystkie obsługiwane taryfy.
+- **Dane na 2027 r.**: wszystkie obsługiwane taryfy:
+  - G11: ENEA 0.97, ENERGA 1.09, PGE 1.09, E.ON 0.96, TAURON 0.96 zł/kWh,
+  - G12: `high = 1.18`, `low = 0.63`; G12w: `high = 1.27`, `low = 0.66` (średnie dla Polski),
+  - G13 TAURON: `high = 1.48`, `medium = 0.89`, `low = 0.63`,
+  - G14dynamic TAURON: `s1 = 0.0274`, `s2 = 0.1121`, `s3 = 0.5032`, `s4 = 3.0798`.
+- Ceny G11/G12/G12w/G13 są zaokrąglone do dwóch miejsc po przecinku, a G14dynamic do czterech. Wartości G13 w 2026 r.: `high = 1.50`, `medium = 0.90`, `low = 0.63`; w 2027 r.: `high = 1.48`, `medium = 0.89`, `low = 0.63` (z zaokrąglenia zmiennych składników brutto; może się różnić o maks. 0,005 zł/kWh od wartości niezaokrąglonej).
+- **Dane G11/G12/G12w na 2027 r. pochodzą z cena-pradu.pl.** Wartości G11 ENEA/ENERGA oraz średnie G12/G12w warto ponownie sprawdzić po zakończeniu postępowań URE dla Enei Sprzedaż i Energi-Obrót (na 19.12.2026 nadal w toku).
+- **G13 dotyczy sprzedawcy TAURON Sprzedaż sp. z o.o. (Kraków)**. TAURON Sprzedaż GZE sp. z o.o. (Gliwice) ma odrębną taryfę sprzedawcy z innymi cenami energii G13 — wtedy należy użyć własnych cen brutto.
 
 Atrybuty encji związane z ważnością presetu: `preset_year`, `preset_valid_from`, `preset_valid_to`, `preset_valid` (dla własnych cen: `preset_year = null`, `preset_valid = null`).
 
@@ -75,14 +80,14 @@ CI (GitHub Actions) uruchamia je obok walidacji hassfest i HACS.
 
 ## Źródła
 
-- G11: http://cena-pradu.pl/tabela.html
-- G12 i G12w: http://cena-pradu.pl/taryfy.html
+- G11 (2026 i 2027): http://cena-pradu.pl/tabela.html
+- G12 i G12w (2026 i 2027): http://cena-pradu.pl/taryfy.html
 - G13/TAURON 2026:
   - URE — decyzja dla TAURON Sprzedaż z 17.12.2025: https://bip.ure.gov.pl/download/3/20340/TauronSprzedaz.pdf
   - TAURON Dystrybucja — wyciąg z taryfy 2026 dla grup G: https://www.tauron-dystrybucja.pl/-/media/offer-documents/dystrybucja/aktualna-taryfa/wyciag-z-taryfy-td-sa-na-rok-2026-dla-odbiorcow-grup-g.ashx
 - G13/TAURON 2027:
   - URE — taryfa TAURON Sprzedaż z 17.12.2026: https://bip.ure.gov.pl/download/3/21400/TauronSprzedaz.pdf
   - URE — taryfa TAURON Dystrybucja z 17.12.2026: https://bip.ure.gov.pl/download/3/21397/TauronDystrybucja.pdf
-- G14dynamic: https://www.tauron-dystrybucja.pl/grupa-taryfowa-g14dynamic oraz https://api.raporty.pse.pl/api/pdgsz
+- G14dynamic: https://www.tauron-dystrybucja.pl/grupa-taryfowa-g14dynamic oraz https://api.raporty.pse.pl/api/pdgsz; stawki dystrybucji 2027: https://bip.ure.gov.pl/download/3/21397/TauronDystrybucja.pdf
 
 Presety są zapisane lokalnie w integracji; integracja nie scrapuje stron przy starcie Home Assistant.

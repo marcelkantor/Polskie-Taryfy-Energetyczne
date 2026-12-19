@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Uzupełniono presety na 2027 r. dla pozostałych taryf: G11 (ENEA, ENERGA, PGE, E.ON, TAURON), G12, G12w oraz G14dynamic (stawki dystrybucji S1–S4).
+- Zaktualizowano źródła i dokumentację presetu 2027 oraz dodano testy wartości wszystkich taryf na 2027 r.
+
 ## 0.4.0
 
 - Dodano presety na 2027 r. dla taryfy `G13` TAURON (energia i dystrybucja wg decyzji URE z 17.12.2026).

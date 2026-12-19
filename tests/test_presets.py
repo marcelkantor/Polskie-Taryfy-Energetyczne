@@ -1,4 +1,4 @@
-"""Tests for bundled presets, validity periods and 2027 G13 data."""
+"""Tests for bundled presets, validity periods and 2027 tariff data."""
 
 from __future__ import annotations
 
@@ -43,6 +43,82 @@ class BundledPresetsTest(unittest.TestCase):
         self.assertEqual(Decimal(str(prices["high"])), Decimal("1.48"))
         self.assertEqual(Decimal(str(prices["medium"])), Decimal("0.89"))
         self.assertEqual(Decimal(str(prices["low"])), Decimal("0.63"))
+
+    def test_all_supported_tariffs_are_available_in_2027(self) -> None:
+        self.assertEqual(
+            set(self.by_year[2027].tariffs),
+            {"G11", "G12", "G12w", "G13", "G14dynamic"},
+        )
+
+    def test_g11_2027_prices(self) -> None:
+        expected = {
+            "enea": "0.97",
+            "energa": "1.09",
+            "pge": "1.09",
+            "eon": "0.96",
+            "tauron": "0.96",
+        }
+        prices = self.by_year[2027].tariffs["G11"]["prices"]
+        self.assertEqual(set(prices), set(expected))
+        for operator, single in expected.items():
+            with self.subTest(operator=operator):
+                self.assertEqual(
+                    Decimal(str(prices[operator]["single"])),
+                    Decimal(single),
+                )
+
+    def test_g12_and_g12w_2027_prices(self) -> None:
+        expected = {
+            "G12": (Decimal("1.18"), Decimal("0.63")),
+            "G12w": (Decimal("1.27"), Decimal("0.66")),
+        }
+        for tariff, (high, low) in expected.items():
+            with self.subTest(tariff=tariff):
+                prices = self.by_year[2027].tariffs[tariff]["prices"]
+                self.assertEqual(set(prices), {"average"})
+                self.assertEqual(
+                    Decimal(str(prices["average"]["high"])), high
+                )
+                self.assertEqual(
+                    Decimal(str(prices["average"]["low"])), low
+                )
+                self.assertFalse(
+                    self.by_year[2027].tariffs[tariff]["operator_required"]
+                )
+
+    def test_g14dynamic_2027_prices(self) -> None:
+        tariff = self.by_year[2027].tariffs["G14dynamic"]
+        self.assertEqual(tariff["price_type"], "gross_distribution_kwh")
+        self.assertEqual(tariff["schedule_source_url"], "https://api.raporty.pse.pl/api/pdgsz")
+        expected = {
+            "s1": "0.0274",
+            "s2": "0.1121",
+            "s3": "0.5032",
+            "s4": "3.0798",
+        }
+        prices = tariff["prices"]["tauron"]
+        for zone, value in expected.items():
+            with self.subTest(zone=zone):
+                self.assertEqual(Decimal(str(prices[zone])), Decimal(value))
+
+    def test_g14dynamic_2027_values_follow_from_official_net_components(self) -> None:
+        """2027 network rates (net) x VAT, rounded like the existing 2026 preset.
+
+        Source: URE decision for TAURON Dystrybucja of 17 Dec 2026, table 7.3.
+        """
+        network = {
+            "s1": "0.0223",
+            "s2": "0.0911",
+            "s3": "0.4091",
+            "s4": "2.5039",
+        }
+        prices = self.by_year[2027].tariffs["G14dynamic"]["prices"]["tauron"]
+        for zone, net in network.items():
+            with self.subTest(zone=zone):
+                gross = (Decimal(net) * Decimal("1.23")).quantize(
+                    Decimal("0.0001"), rounding=ROUND_HALF_UP
+                )
+                self.assertEqual(Decimal(str(prices[zone])), gross)
 
     def test_g13_2027_values_follow_from_official_net_components(self) -> None:
         """Guard the arithmetic behind the 2027 preset.
@@ -95,15 +171,26 @@ class BundledPresetsTest(unittest.TestCase):
                 self.assertEqual(resolved.valid, valid)
                 self.assertEqual(resolved.tariff, "G13")
 
-    def test_tariff_without_2027_bundle_marks_expired_fallback(self) -> None:
+    def test_expired_bundle_fallback_marks_invalid(self) -> None:
         resolved = presets.resolve_preset(
-            self.bundles, "G11", date(2027, 1, 4)
+            self.bundles, "G11", date(2028, 1, 4)
         )
         self.assertIsNotNone(resolved)
         assert resolved is not None
-        self.assertEqual(resolved.bundle.year, 2026)
+        self.assertEqual(resolved.bundle.year, 2027)
         self.assertFalse(resolved.valid)
-        self.assertEqual(resolved.bundle.valid_to, date(2026, 12, 31))
+        self.assertEqual(resolved.bundle.valid_to, date(2027, 12, 31))
+
+    def test_all_tariffs_use_2027_bundle_in_2027(self) -> None:
+        for tariff in ("G11", "G12", "G12w", "G13", "G14dynamic"):
+            with self.subTest(tariff=tariff):
+                resolved = presets.resolve_preset(
+                    self.bundles, tariff, date(2027, 1, 4)
+                )
+                self.assertIsNotNone(resolved)
+                assert resolved is not None
+                self.assertEqual(resolved.bundle.year, 2027)
+                self.assertTrue(resolved.valid)
 
     def test_unknown_tariff_returns_none(self) -> None:
         self.assertIsNone(
@@ -121,9 +208,17 @@ class BundledPresetsTest(unittest.TestCase):
         )
 
     def test_2027_sources_are_present(self) -> None:
-        data = self.by_year[2027].tariffs["G13"]
-        self.assertIn("21400", data["source_url"])
-        self.assertIn("21397", data["calculation_source_url"])
+        g13 = self.by_year[2027].tariffs["G13"]
+        self.assertIn("21400", g13["source_url"])
+        self.assertIn("21397", g13["calculation_source_url"])
+        g14 = self.by_year[2027].tariffs["G14dynamic"]
+        self.assertIn("21397", g14["calculation_source_url"])
+        source_urls = self.by_year[2027].data["source_urls"]
+        self.assertEqual(
+            set(source_urls),
+            {"g11", "g12", "g12w", "g13", "g14dynamic"},
+        )
+        self.assertIn("cena-pradu.pl/tabela.html", source_urls["g11"])
 
 
 class LegacyBundleCompatibilityTest(unittest.TestCase):

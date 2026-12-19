@@ -7,6 +7,7 @@ date-aware preset selection is wired into the API client.
 
 from __future__ import annotations
 
+import asyncio
 import sys
 import types
 import unittest
@@ -100,7 +101,7 @@ class PresetSelectionTest(unittest.TestCase):
         self.assertIsNotNone(resolved)
         return Decimal(str(resolved.tariff_data["prices"]["tauron"][zone]))
 
-    def test_other_tariff_falls_back_to_newest_available_bundle(self) -> None:
+    def test_g11_2027_uses_2027_bundle(self) -> None:
         _NOW["value"] = datetime(2027, 1, 4, 12, 0, tzinfo=WARSAW)
         client = api.PTEApiClient(
             None,
@@ -111,10 +112,80 @@ class PresetSelectionTest(unittest.TestCase):
             },
         )
         data = client._build_preset_data(self.bundles)
-        self.assertEqual(data.preset_year, 2026)
-        self.assertFalse(data.preset_valid)
-        self.assertEqual(data.preset_valid_to, date(2026, 12, 31))
+        self.assertEqual(data.preset_year, 2027)
+        self.assertTrue(data.preset_valid)
+        self.assertEqual(data.preset_valid_to, date(2027, 12, 31))
         self.assertEqual(data.operator, "enea")
+        self.assertEqual(data.current_price_zone, "single")
+        self.assertEqual(data.current_price, Decimal("0.97"))
+
+    def test_g12_2027_uses_average_price(self) -> None:
+        _NOW["value"] = datetime(2027, 1, 4, 12, 0, tzinfo=WARSAW)
+        client = api.PTEApiClient(
+            None,
+            {
+                "tariff": "G12",
+                "price_source": "preset",
+                "preset_operator": "enea",
+            },
+        )
+        data = client._build_preset_data(self.bundles)
+        self.assertEqual(data.preset_year, 2027)
+        self.assertTrue(data.preset_valid)
+        self.assertEqual(data.operator, "average")
+        self.assertEqual(data.current_price_zone, "high")
+        self.assertEqual(data.current_price, Decimal("1.18"))
+
+    def test_expired_data_after_2027_falls_back_with_flag(self) -> None:
+        _NOW["value"] = datetime(2028, 1, 4, 12, 0, tzinfo=WARSAW)
+        client = api.PTEApiClient(
+            None,
+            {
+                "tariff": "G11",
+                "price_source": "preset",
+                "preset_operator": "enea",
+            },
+        )
+        data = client._build_preset_data(self.bundles)
+        self.assertEqual(data.preset_year, 2027)
+        self.assertFalse(data.preset_valid)
+        self.assertEqual(data.preset_valid_to, date(2027, 12, 31))
+        self.assertEqual(data.operator, "enea")
+        self.assertEqual(data.current_price, Decimal("0.97"))
+
+    def test_g14dynamic_2027_loads_2027_distribution_rates(self) -> None:
+        _NOW["value"] = datetime(2027, 1, 4, 12, 0, tzinfo=WARSAW)
+        client = api.PTEApiClient(
+            None,
+            {
+                "tariff": "G14dynamic",
+                "price_source": "preset",
+                "preset_operator": "tauron",
+            },
+        )
+        start = datetime(2027, 1, 4, 11, 0, tzinfo=UTC)
+        schedule = [
+            {
+                "start": start,
+                "end": datetime(2027, 1, 4, 12, 0, tzinfo=UTC),
+                "price_zone": "s1",
+            }
+        ]
+
+        async def fake_schedule():
+            return schedule
+
+        client._async_fetch_g14dynamic_schedule = fake_schedule
+        data = asyncio.run(client._async_build_g14dynamic_data(self.bundles))
+        self.assertEqual(data.preset_year, 2027)
+        self.assertTrue(data.preset_valid)
+        self.assertEqual(data.preset_valid_from, date(2027, 1, 1))
+        self.assertEqual(data.preset_valid_to, date(2027, 12, 31))
+        self.assertEqual(data.current_price, Decimal("0.0274"))
+        self.assertEqual(data.current_distribution_price, Decimal("0.0274"))
+        self.assertEqual(data.current_price_zone, "s1")
+        self.assertIsNone(data.current_purchase_price)
+        self.assertIn("g14dynamic", data.source_url or "")
 
     def test_legacy_custom_rates_still_work(self) -> None:
         # Only the options that existed before this change are supplied.

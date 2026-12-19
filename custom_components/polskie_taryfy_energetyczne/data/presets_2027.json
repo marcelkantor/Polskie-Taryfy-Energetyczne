@@ -3,15 +3,57 @@
   "year": 2027,
   "valid_from": "2027-01-01",
   "valid_to": "2027-12-31",
-  "source": "TAURON/URE",
+  "source": "cena-pradu.pl / TAURON / URE",
   "source_urls": {
-    "g13": "https://bip.ure.gov.pl/download/3/21400/TauronSprzedaz.pdf"
+    "g11": "http://cena-pradu.pl/tabela.html",
+    "g12": "http://cena-pradu.pl/taryfy.html",
+    "g12w": "http://cena-pradu.pl/taryfy.html",
+    "g13": "https://bip.ure.gov.pl/download/3/21400/TauronSprzedaz.pdf",
+    "g14dynamic": "https://www.tauron-dystrybucja.pl/grupa-taryfowa-g14dynamic"
   },
   "price_type": "gross_kwh",
   "currency": "PLN",
   "unit": "kWh",
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "tariffs": {
+    "G11": {
+      "operator_required": true,
+      "prices": {
+        "enea": {
+          "single": 0.97
+        },
+        "energa": {
+          "single": 1.09
+        },
+        "pge": {
+          "single": 1.09
+        },
+        "eon": {
+          "single": 0.96
+        },
+        "tauron": {
+          "single": 0.96
+        }
+      }
+    },
+    "G12": {
+      "operator_required": false,
+      "prices": {
+        "average": {
+          "high": 1.18,
+          "low": 0.63
+        }
+      }
+    },
+    "G12w": {
+      "operator_required": false,
+      "prices": {
+        "average": {
+          "high": 1.27,
+          "low": 0.66
+        }
+      }
+    },
     "G13": {
       "operator_required": true,
       "source": "TAURON/URE 2027",
@@ -22,6 +64,22 @@
           "high": 1.48,
           "medium": 0.89,
           "low": 0.63
+        }
+      }
+    },
+    "G14dynamic": {
+      "operator_required": true,
+      "source": "TAURON Dystrybucja / PSE Energetyczny Kompas",
+      "source_url": "https://www.tauron-dystrybucja.pl/grupa-taryfowa-g14dynamic",
+      "calculation_source_url": "https://bip.ure.gov.pl/download/3/21397/TauronDystrybucja.pdf",
+      "schedule_source_url": "https://api.raporty.pse.pl/api/pdgsz",
+      "price_type": "gross_distribution_kwh",
+      "prices": {
+        "tauron": {
+          "s1": 0.0274,
+          "s2": 0.1121,
+          "s3": 0.5032,
+          "s4": 3.0798
         }
       }
     }
