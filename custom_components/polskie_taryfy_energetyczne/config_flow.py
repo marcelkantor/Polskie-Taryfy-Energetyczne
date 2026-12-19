@@ -152,64 +152,69 @@ class PTEOptionsFlow(OptionsFlow):
 def _base_schema(values: dict[str, Any] | None = None) -> vol.Schema:
     """Return the base tariff configuration schema."""
     values = values or {}
-    return vol.Schema(
-        {
-            vol.Optional(
-                CONF_NAME,
-                default=values.get(CONF_NAME, DEFAULT_NAME),
-            ): str,
-            vol.Required(
-                CONF_PRICE_SOURCE,
-                default=values.get(CONF_PRICE_SOURCE, PRICE_SOURCE_PRESET),
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=[
-                        selector.SelectOptionDict(
-                            value=PRICE_SOURCE_PRESET,
-                            label="Preset wbudowany",
-                        ),
-                        selector.SelectOptionDict(
-                            value=PRICE_SOURCE_CUSTOM,
-                            label="Własne ceny brutto",
-                        ),
-                    ],
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            vol.Required(
-                CONF_PRESET_OPERATOR,
-                default=values.get(CONF_PRESET_OPERATOR, next(iter(OPERATORS))),
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=[
-                        selector.SelectOptionDict(value=value, label=label)
-                        for value, label in OPERATORS.items()
-                    ],
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            vol.Required(
-                CONF_TARIFF,
-                default=values.get(CONF_TARIFF, TARIFFS[0]),
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=[
-                        selector.SelectOptionDict(value=value, label=value)
-                        for value in TARIFFS
-                    ],
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            vol.Optional(
-                CONF_ENERGY_ENTITY,
-                default=values.get(CONF_ENERGY_ENTITY),
-            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
-            vol.Optional(
-                CONF_ACTIVE_ENERGY_PRICE_ENTITY,
-                default=values.get(CONF_ACTIVE_ENERGY_PRICE_ENTITY),
-            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
-        }
-    )
+    fields: dict[Any, Any] = {
+        vol.Optional(
+            CONF_NAME,
+            default=values.get(CONF_NAME, DEFAULT_NAME),
+        ): str,
+        vol.Required(
+            CONF_PRICE_SOURCE,
+            default=values.get(CONF_PRICE_SOURCE, PRICE_SOURCE_PRESET),
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[
+                    selector.SelectOptionDict(
+                        value=PRICE_SOURCE_PRESET,
+                        label="Preset wbudowany",
+                    ),
+                    selector.SelectOptionDict(
+                        value=PRICE_SOURCE_CUSTOM,
+                        label="Własne ceny brutto",
+                    ),
+                ],
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        vol.Required(
+            CONF_PRESET_OPERATOR,
+            default=values.get(CONF_PRESET_OPERATOR, next(iter(OPERATORS))),
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[
+                    selector.SelectOptionDict(value=value, label=label)
+                    for value, label in OPERATORS.items()
+                ],
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        vol.Required(
+            CONF_TARIFF,
+            default=values.get(CONF_TARIFF, TARIFFS[0]),
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[
+                    selector.SelectOptionDict(value=value, label=value)
+                    for value in TARIFFS
+                ],
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+    }
+
+    # Do not pass default=None to EntitySelector.  Home Assistant validates
+    # every default through the selector, and None is not a valid entity ID
+    # ("Entity None is neither a valid entity ID nor a valid UUID").  Leaving
+    # the key out of the defaults keeps an empty optional field truly empty.
+    for key in (CONF_ENERGY_ENTITY, CONF_ACTIVE_ENERGY_PRICE_ENTITY):
+        entity_selector = selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor")
+        )
+        if values.get(key):
+            fields[vol.Optional(key, default=values[key])] = entity_selector
+        else:
+            fields[vol.Optional(key)] = entity_selector
+
+    return vol.Schema(fields)
 
 
 def _custom_rates_schema(values: dict[str, Any] | None = None) -> vol.Schema:

@@ -70,9 +70,10 @@ Dla własnych cen G13: `high_rate` = szczyt popołudniowy, `medium_rate` = szczy
 
 ## Testy
 
-Testy jednostkowe nie wymagają zainstalowanego Home Assistant:
+Testy jednostkowe nie wymagają zainstalowanego Home Assistant. Wymagają pakietu `voluptuous` (Home Assistant ma go w swoich zależnościach):
 
 ```powershell
+python -m pip install voluptuous
 python -m unittest discover -s tests -t . -v
 ```
 

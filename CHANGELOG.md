@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Naprawiono błąd `Entity None is neither a valid entity ID nor a valid UUID` w formularzu konfiguracji i opcji integracji. Opcjonalne pola encji nie otrzymują już domyślnej wartości `None`, która była odrzucana przez `EntitySelector` Home Assistanta.
+- Dodano testy regresyjne schematu formularza; CI instaluje do nich pakiet `voluptuous`.
+
 ## 0.4.1
 
 - Uzupełniono presety na 2027 r. dla pozostałych taryf: G11 (ENEA, ENERGA, PGE, E.ON, TAURON), G12, G12w oraz G14dynamic (stawki dystrybucji S1–S4).
